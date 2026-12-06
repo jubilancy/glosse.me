@@ -20,6 +20,7 @@ Pages; pull requests only build, and a daily cron rebuilds.
 | change pinned repos / gist | `_data/stats.yml` |
 | change colors | `_sass/glosse.scss` (`:root` and `[data-theme="dark"]`) |
 | write a new page | new `name/index.md` with `layout: page` and a `title` (add it to the nav) |
+| edit anything from a browser | `/admin/`, a git-backed CMS (see [`docs/cms.md`](docs/cms.md)) |
 
 Footer, header, `<head>`/OG tags, active-nav state and the sitemap are generated —
 never edit them per page. Page-specific JS goes in `assets/js/` and is loaded with

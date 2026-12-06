@@ -562,9 +562,9 @@ function renderEditor(main) {
     const spec = d.meta.spec === 'post' ? POST_FIELDS : PAGE_FIELDS;
     const grid = el('div', { class: 'grid' });
     for (const f of spec) grid.append(fieldControl(f, d, touched));
-    const extra = el('textarea', { rows: 3, spellcheck: false, value: d.extra, placeholder: 'key: value', oninput: (e) => { d.extra = e.target.value; touched(); } });
+    const extra = el('textarea', { class: 'mono', rows: 3, spellcheck: false, value: d.extra, placeholder: 'key: value', oninput: (e) => { d.extra = e.target.value; touched(); } });
     grid.append(el('label', { class: 'wide' }, el('span', { class: 'lbl', text: 'Other keys (YAML, kept as-is)' }), extra));
-    body.append(el('details', { class: 'fields', open: d.isNew }, el('summary', { text: 'Front matter' + (d.vals.title ? ' · ' + d.vals.title : '') }), grid));
+    body.append(el('details', { class: 'fields' }, el('summary', { text: 'Front matter' + (d.vals.title ? ' · ' + d.vals.title : '') }), grid));
   }
 
   ta = el('textarea', {
@@ -814,26 +814,65 @@ async function remove() {
 }
 
 /* -------------------------------------------------------------------- new */
+const TYPES = [
+  { key: 'text', label: 'Text', color: '#111', glyph: 'Aa' },
+  { key: 'photo', label: 'Photo', color: '#ff492f', glyph: '◉', hint: 'upload' },
+  { key: 'quote', label: 'Quote', color: '#ff8a00', glyph: '“' },
+  { key: 'link', label: 'Link', color: '#00cf35', glyph: '↗' },
+  { key: 'chat', label: 'Chat', color: '#00b8ff', glyph: '“”' , glyphText: 'hi!' },
+  { key: 'audio', label: 'Audio', color: '#7c5cff', glyph: '♪' },
+  { key: 'video', label: 'Video', color: '#ff62ce', glyph: '▶' },
+];
+
+function pickType() {
+  return new Promise((resolve) => {
+    let chosen = null;
+    const d = el('dialog', { class: 'picker', 'aria-label': 'Choose a post type' });
+    d.append(el('div', { class: 'types' }, TYPES.map((t) => el('button', { type: 'button', onclick: () => { chosen = t.key; d.close(); } },
+      el('span', { class: 'dot', style: 'background:' + t.color, text: t.glyphText || t.glyph }), el('span', { text: t.label })))),
+      el('button', { type: 'button', class: 'close ghost', text: 'cancel', onclick: () => d.close() }));
+    d.addEventListener('close', () => { d.remove(); resolve(chosen); });
+    document.body.append(d); d.showModal();
+  });
+}
+
 async function newItem(id) {
   if (!discardOk()) return;
   if (id.startsWith('sec:')) {
+    const type = await pickType();
+    if (!type) return;
     const secs = S.groups.sections.map((s) => s.name);
     const cur = id.slice(4) || secs[0] || 'thoughts';
-    const v = await askForm('New post', [
+    const needUrl = ['link', 'audio', 'video'].includes(type);
+    const v = await askForm('New ' + type + ' post', [
       { name: 'section', label: 'Section (folder)', type: 'select', value: cur, options: [...secs.map((s) => ({ value: s, label: s })), { value: '__new', label: '+ new section…' }] },
       { name: 'newsec', label: 'New section name', placeholder: 'e.g. recipes' },
-      { name: 'title', label: 'Title', required: true },
+      ...(needUrl ? [{ name: 'url', label: type === 'link' ? 'Link URL' : type + ' URL', type: 'url', required: true, placeholder: 'https://' }] : []),
+      { name: 'title', label: type === 'text' ? 'Title' : 'Title (optional)', required: type === 'text' },
       { name: 'dated', label: 'Date the filename (YYYY-MM-DD-slug.md)', type: 'checkbox', value: true },
       { name: 'draft', label: 'Start as a draft', type: 'checkbox', value: true },
     ], 'Create');
-    if (!v || !v.title) return;
+    if (!v) return;
     const sec = v.section === '__new' ? slugify(v.newsec) : v.section;
     if (!sec) { toast('Name the new section.', 'err'); return; }
-    const slug = slugify(v.title) || 'untitled';
+    const slug = slugify(v.title) || `${type}-${Date.now().toString(36)}`;
     const path = `${sec}/${v.dated ? today() + '-' : ''}${slug}.md`;
     if (hasPath(path)) { toast(path + ' already exists.', 'err'); return; }
-    const fm = { title: v.title, ...(v.draft ? { draft: true } : {}) };
-    stage(path, `---\n${dumpYaml(fm)}---\n\n`, { kind: 'doc', spec: 'post', section: sec });
+    const fm = {
+      ...(v.title ? { title: v.title } : {}),
+      ...(type === 'link' ? { source: v.url } : {}),
+      ...(type !== 'text' ? { tags: [type] } : {}),
+      ...(v.draft ? { draft: true } : {}),
+    };
+    const bodies = {
+      text: '\n', photo: '\n', link: '\n',
+      quote: '> \n\n— ',
+      chat: '**me:** \n\n**them:** \n',
+      audio: `\n${v.url}\n`, video: `\n${v.url}\n`,
+    };
+    stage(path, `---\n${Object.keys(fm).length ? dumpYaml(fm) : ''}---\n${bodies[type]}`, { kind: 'doc', spec: 'post', section: sec });
+    if (type === 'photo') { const b = $('.toolbar button[title="Upload image"]'); if (b) b.click(); }
+    if (type === 'quote') { const ta = $('.panes textarea'); if (ta) { ta.focus(); ta.setSelectionRange(2, 2); } }
   } else {
     const v = await askForm('New page', [
       { name: 'name', label: 'URL name', placeholder: 'e.g. uses → /uses/', required: true },

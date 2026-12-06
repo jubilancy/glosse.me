@@ -25,4 +25,5 @@ New sections appear automatically (any top-level folder with markdown, same rule
 - **Images:** the 🖼 button, pasting, or dropping an image into the editor uploads to `assets/uploads/` and inserts `![](/assets/uploads/…)`.
 - **Rename/move:** edit the path at the top of the editor; saving writes the new file and deletes the old one.
 - **Safety net:** unsaved edits are stored in the browser every second and offered back after a crash; a conflicting change on GitHub is refused instead of overwritten; the page warns before you leave with unsaved changes. ⌘/Ctrl+S saves.
+- **New post** opens a Tumblr-style type picker (text, photo, quote, link, chat, audio, video). Each type starts from a template and tags the post with its type; audio and video put the URL on its own line so the site embeds it.
 - `/admin/` is `noindex`, excluded from `sitemap.xml` and disallowed in `robots.txt`. It is not a secret, since the token is what protects the repo.

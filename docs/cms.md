@@ -1,6 +1,6 @@
 # Admin (CMS)
 
-`/admin/` is a small git-backed CMS. It's static files only (`admin/index.html`, `admin.js`, `admin.css`, plus `admin/vendor/` copies of js-yaml, marked and DOMPurify), so there is no server and no build step. It reads and writes this repo through the GitHub REST API, so every save is a commit and the normal deploy publishes it.
+`/admin/` is a small git-backed CMS. It's static files only (`admin/index.html`, `admin.js`, `admin.css`, plus `admin/lib/` copies of js-yaml, marked and DOMPurify), so there is no server and no build step. It reads and writes this repo through the GitHub REST API, so every save is a commit and the normal deploy publishes it.
 
 ## Sign in
 
